@@ -181,7 +181,12 @@ body{background:#e9eef2;color:var(--text);display:flex;justify-content:center;al
 .dua-user-item{background:#fff;border:1px solid #dbe5ec;border-radius:14px;padding:13px;margin:9px 0;line-height:1.9}
 .fire-panel{background:linear-gradient(145deg,#431407,#9a3412,#ea580c);color:#fff;border-radius:20px;padding:18px;text-align:center;margin:12px 0;box-shadow:0 8px 24px #9a341244}
 .fire-action{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(90deg,#f97316,#facc15);color:#431407;font-weight:900;font-size:15px;cursor:pointer;margin-top:10px}
-.ai-shell{display:flex;flex-direction:column;height:calc(100% - 58px);background:#f5f8fa;border-radius:18px;overflow:hidden;border:1px solid #dbe5ec}
+#islamicAssistantScreen{display:flex;flex-direction:column;min-height:0}
+.ai-shell{display:flex;flex:1;flex-direction:column;min-height:0;height:calc(100% - 58px);background:#f5f8fa;border-radius:18px;overflow:hidden;border:1px solid #dbe5ec}
+.ai-messages{min-height:0}
+.ai-compose textarea{min-width:0}
+.ai-compose button{min-height:44px;cursor:pointer}
+.ai-compose button:disabled{opacity:.6;cursor:wait}
 .ai-top{background:linear-gradient(135deg,#14532d,#166534);color:white;padding:14px}
 .ai-status{font-size:12px;margin-top:5px;color:#dcfce7}
 .ai-messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -464,7 +469,8 @@ body{background:#e9eef2;color:var(--text);display:flex;justify-content:center;al
 const screens = [
   "homeScreen", "setupScreen", "daysScreen", "counterScreen",
   "achievementsScreen", "levelScreen", "quickCounterScreen",
-  "digitalScreen", "dhikrScreen", "quranScreen", "moreScreen", "settingsScreen"
+  "digitalScreen", "dhikrScreen", "quranScreen", "moreScreen", "settingsScreen",
+  "generalDuasScreen", "fireScreen", "islamicAssistantScreen"
 ];
 
 function showOnly(targetId){
