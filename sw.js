@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasbeeh-pro-v4';
+const CACHE_NAME = 'tasbeeh-pro-v5';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -12,7 +12,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(ASSETS_TO_CACHE))
-      .then(() => self.skipWaiting())
+      .then(() => undefined)
   );
 });
 
@@ -67,4 +67,10 @@ self.addEventListener('fetch', (event) => {
       });
     })
   );
+});
+
+
+// لا يتم تفعيل النسخة الجديدة إلا بعد ضغط المستخدم على زر التحديث.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
