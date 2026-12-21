@@ -932,7 +932,7 @@ function renderFire(){const n=Number(localStorage.getItem('fireCount_'+todayKey(
 function fireCommit(){const k='fireDone_'+todayKey();if(localStorage.getItem(k)==='1'){alert('أحسنت! لقد سجلت إنجاز اليوم بالفعل.');return;}localStorage.setItem(k,'1');alert('بارك الله فيك، تقبل الله منك وثبتك على ذكره.');renderFire();}
 function newFireQuote(){document.getElementById('fireQuote').textContent=FIRE_QUOTES[Math.floor(Math.random()*FIRE_QUOTES.length)];}
 // ================= المساعد الإسلامي عبر Groq API =================
-const AI_API_URL='/api/assistant';
+const AI_API_URL='https://tasbeeh-islamic-assistant-api.onrender.com/api/assistant';
 let aiBusy=false,aiConnected=false;
 async function checkAiStatus(){const el=document.getElementById('aiStatus');try{const r=await fetch(AI_API_URL.replace('/api/assistant','/health'),{cache:'no-store'});if(!r.ok)throw new Error('health');const d=await r.json();aiConnected=!!d.configured;el.textContent=aiConnected?'متصل ✓':'الخادم يعمل، إعداد المفاتيح مطلوب';}catch(e){aiConnected=false;el.textContent='غير متصل حالياً – تحقق من اتصال الإنترنت';}}
 function openIslamicAssistant(){showOnly('islamicAssistantScreen');checkAiStatus();document.getElementById('aiInput').focus();}
