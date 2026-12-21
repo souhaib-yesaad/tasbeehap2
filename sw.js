@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasbeeh-pro-v2';
+const CACHE_NAME = 'tasbeeh-pro-v3';
 
 // قائمة الملفات الأساسية للتخزين المؤقت
 const ASSETS_TO_CACHE = [
