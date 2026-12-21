@@ -930,7 +930,14 @@ function hidePwaButton(){
   if(button) button.hidden=true;
 }
 function showIosInstallHelp(){
-  alert('لتثبيت التطبيق على iPhone أو iPad: اضغط زر المشاركة في Safari، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».');
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/i.test(ua)){
+    alert('لتثبيت التطبيق على iPhone أو iPad: افتح الموقع في Safari، واضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».');
+  }else if(/Android/i.test(ua)){
+    alert('لتثبيت التطبيق على هاتف Android: افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+  }else{
+    alert('لتثبيت التطبيق: افتح قائمة المتصفح وابحث عن «تثبيت التطبيق» أو «Install app».');
+  }
 }
 async function handlePwaAction(){
   const button=getPwaButton();
