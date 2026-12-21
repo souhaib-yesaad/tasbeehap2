@@ -38,7 +38,10 @@ body{background:#e9eef2;color:var(--text);display:flex;justify-content:center;al
 .hidden{display:none!important}
 
 /* الصفحة الرئيسية */
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pwa-action{width:100%;min-height:44px;margin:0 0 16px;border:0;border-radius:13px;background:linear-gradient(135deg,#166534,#15803d);color:#fff;font-size:14px;font-weight:800;box-shadow:0 5px 14px rgba(22,101,52,.18);cursor:pointer}
+.pwa-action[hidden]{display:none!important}
+.pwa-action:disabled{opacity:.65;cursor:wait}
 .user-info{display:flex;align-items:center;gap:10px}
 .avatar{width:40px;height:40px;background:#dcdde1;border-radius:50%;display:grid;place-items:center;color:var(--primary);font-weight:bold}
 .greeting h4{font-size:14px;color:var(--muted)}.greeting h3{font-size:16px}
@@ -213,6 +216,7 @@ body{background:#e9eef2;color:var(--text);display:flex;justify-content:center;al
     </div>
     <div class="streak" id="streakBadge">🔥 Streak 1 Day</div>
   </div>
+  <button type="button" id="pwaActionButton" class="pwa-action" hidden></button>
 
   <div style="background: linear-gradient(135deg, #1b4965, #2b719b); color: #fff; padding: 18px; border-radius: 20px; box-shadow: var(--shadow); margin-bottom: 20px; text-align: center;">
     <div style="font-size: 13px; margin-bottom: 6px; font-weight: bold; color: #ffd700;">✨ فضل الذكر والتسبيح ✨</div>
@@ -892,18 +896,128 @@ function clearAppData(){
   }
 }
 
+// ================= تثبيت التطبيق وتحديثه =================
+let deferredInstallPrompt = null;
+let pwaRegistration = null;
+let pwaReloadingForUpdate = false;
+
+function isPwaInstalled(){
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.navigator.standalone === true ||
+    localStorage.getItem('tasbeehPwaInstalled') === '1';
+}
+function getPwaButton(){ return document.getElementById('pwaActionButton'); }
+function showPwaInstallButton(){
+  const button=getPwaButton();
+  if(!button || isPwaInstalled()) return;
+  button.hidden=false;
+  button.disabled=false;
+  button.textContent='📲 تثبيت التطبيق';
+}
+function showPwaUpdateButton(){
+  const button=getPwaButton();
+  if(!button || isPwaInstalled()===false && !window.matchMedia('(display-mode: standalone)').matches) {
+    // التحديث متاح أيضاً في المتصفح؛ لا نخفيه بسبب عدم التثبيت.
+  }
+  if(!button) return;
+  button.hidden=false;
+  button.disabled=false;
+  button.textContent='🔄 تحديث التطبيق';
+}
+function hidePwaButton(){
+  const button=getPwaButton();
+  if(button) button.hidden=true;
+}
+function showIosInstallHelp(){
+  alert('لتثبيت التطبيق على iPhone أو iPad: اضغط زر المشاركة في Safari، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».');
+}
+async function handlePwaAction(){
+  const button=getPwaButton();
+  if(!button) return;
+  if(button.dataset.mode==='update'){
+    const waiting=pwaRegistration?.waiting;
+    if(!waiting){ button.disabled=true; button.textContent='جارٍ التحقق من التحديث…'; await pwaRegistration?.update().catch(()=>{}); syncPwaButton(); return; }
+    button.disabled=true;
+    button.textContent='جارٍ تحديث التطبيق…';
+    waiting.postMessage({type:'SKIP_WAITING'});
+    return;
+  }
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const choice=await deferredInstallPrompt.userChoice.catch(()=>null);
+    deferredInstallPrompt=null;
+    if(choice?.outcome==='accepted'){
+      button.disabled=true;
+      button.textContent='جارٍ تثبيت التطبيق…';
+    } else syncPwaButton();
+    return;
+  }
+  showIosInstallHelp();
+}
+function syncPwaButton(){
+  const button=getPwaButton();
+  if(!button) return;
+  if(pwaRegistration?.waiting && navigator.serviceWorker?.controller){
+    button.dataset.mode='update';
+    showPwaUpdateButton();
+    return;
+  }
+  if(isPwaInstalled()){
+    hidePwaButton();
+    return;
+  }
+  button.dataset.mode='install';
+  if(deferredInstallPrompt || !window.matchMedia('(display-mode: standalone)').matches) showPwaInstallButton();
+}
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  if(!isPwaInstalled()){
+    const button=getPwaButton();
+    if(button){button.dataset.mode='install';showPwaInstallButton();}
+  }
+});
+window.addEventListener('appinstalled',()=>{
+  localStorage.setItem('tasbeehPwaInstalled','1');
+  deferredInstallPrompt=null;
+  hidePwaButton();
+});
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(pwaReloadingForUpdate) return;
+    pwaReloadingForUpdate=true;
+    window.location.reload();
+  });
+  window.addEventListener('load',async()=>{
+    const button=getPwaButton();
+    if(button) button.addEventListener('click',handlePwaAction);
+    syncPwaButton();
+    try{
+      pwaRegistration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      await pwaRegistration.update().catch(()=>{});
+      syncPwaButton();
+      pwaRegistration.addEventListener('updatefound',()=>{
+        const worker=pwaRegistration.installing;
+        if(!worker) return;
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed' && navigator.serviceWorker.controller){
+            syncPwaButton();
+          }
+        });
+      });
+      if(pwaRegistration.waiting && navigator.serviceWorker.controller) syncPwaButton();
+    }catch(error){
+      console.error('فشل تسجيل Service Worker:',error);
+    }
+  });
+}
+window.matchMedia('(display-mode: standalone)').addEventListener?.('change',syncPwaButton);
+
 // ================= بدء التشغيل =================
 initSettings();
 loadChallenge();
 goHome();
-
-if('serviceWorker' in navigator){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(r => console.log('Service Worker مسجل بنجاح:', r.scope))
-      .catch(e => console.error('فشل تسجيل Service Worker:', e));
-  });
-}
 
 // ================= الأدعية العامة وأدعية المستخدم =================
 const GENERAL_DUAS=[
